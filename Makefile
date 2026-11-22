@@ -3,6 +3,19 @@ CC			= cc
 CFLAGS		= -Wall -Wextra -Werror -O2 -fno-builtin
 INCLUDES	= -I includes -I libft
 
+# macOS only: some Command Line Tools ship a default SDK that their own
+# linker cannot read ("ld: tapi error"). If a test link fails, use the newest
+# installed SDK that links. Linux and working Macs skip this entirely.
+ifeq ($(shell uname -s),Darwin)
+TEST_SRC	= printf 'int main(void){return (0);}'
+TEST_LINK	= $(CC) -x c - -o /dev/null 2>/dev/null
+ifneq ($(shell $(TEST_SRC) | $(TEST_LINK) && echo ok),ok)
+export SDKROOT := $(shell for s in $$(ls -dr \
+	/Library/Developer/CommandLineTools/SDKs/MacOSX[0-9]*.sdk); do \
+	$(TEST_SRC) | SDKROOT=$$s $(TEST_LINK) && echo $$s && break; done)
+endif
+endif
+
 LIBFT_DIR	= libft
 LIBFT		= $(LIBFT_DIR)/libft.a
 
